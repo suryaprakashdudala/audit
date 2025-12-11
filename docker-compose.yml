@@ -1,0 +1,34 @@
+version: '3.9'
+
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: mongo_db
+    restart: always
+    ports:
+      - "27018:27017"
+    environment:
+      MONGO_INITDB_DATABASE: myappdb
+    volumes:
+      - ./mongo/dump:/dump               # mount your dump folder
+      - mongo_data:/data/db
+    command: >
+      bash -c "mongod --bind_ip_all & sleep 5 &&
+               mongorestore --db myappdb /dump/myappdb &&
+               tail -f /dev/null"
+
+  springboot:
+    build: .
+    container_name: spring_app
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/myappdb
+    depends_on:
+      - mongodb
+    # Optional: useful for debugging logs
+    tty: true
+
+volumes:
+  mongo_data:
